@@ -14,6 +14,7 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { Transaction } from "@/lib/types";
+import { verifyPayPalOrder } from "@/app/actions";
 
 type PayPalPaymentButtonProps = {
   amount: string;
@@ -64,10 +65,19 @@ export function PayPalPaymentButton({
     }
 
     try {
+      // The order is captured on the client side by PayPal's script
       const details = await actions.order.capture();
-      // In a real application, you would send the `details` object to your server
-      // for verification and to fulfill the order.
-      console.log("Payment successful:", details);
+      
+      // IMPORTANT: Server-side verification step
+      // This is crucial for a production environment to prevent fraud.
+      const verification = await verifyPayPalOrder(details.id);
+
+      if (!verification.success) {
+        throw new Error(verification.message || "PayPal order verification failed.");
+      }
+
+      // If verification is successful, proceed with UI updates
+      console.log("Payment successful and verified:", details);
 
       const newTransaction: Transaction = {
         id: details.id,
@@ -87,10 +97,11 @@ export function PayPalPaymentButton({
         className: "bg-accent text-accent-foreground border-green-400",
       });
     } catch (error) {
-      console.error("PayPal capture error:", error);
+      console.error("PayPal capture or verification error:", error);
+      const errorMessage = error instanceof Error ? error.message : "Something went wrong.";
       toast({
         title: "PayPal Payment Failed",
-        description: "Something went wrong while capturing the payment.",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {

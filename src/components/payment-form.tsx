@@ -42,7 +42,7 @@ export function PaymentForm({ onPaymentSuccess }: PaymentFormProps) {
     defaultValues: {
       name: "",
       email: "",
-      amount: undefined,
+      amount: "" as any,
       cardNumber: "",
       expiryDate: "",
       cvv: "",

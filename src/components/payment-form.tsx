@@ -239,7 +239,7 @@ export function PaymentForm({ onPaymentSuccess }: PaymentFormProps) {
               {isSubmitting ? (
                 <Loader2 className="mr-2 h-6 w-6 animate-spin" />
               ) : (
-                `Pay $${(form.watch("amount") || 0).toFixed(2)}`
+                `Pay $${(Number(form.watch("amount")) || 0).toFixed(2)}`
               )}
             </Button>
           </form>

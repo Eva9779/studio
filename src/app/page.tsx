@@ -6,6 +6,7 @@ import { PaymentForm } from "@/components/payment-form";
 import { TransactionHistory } from "@/components/transaction-history";
 import { Logo } from "@/components/logo";
 import { Separator } from "@/components/ui/separator";
+import { PayPalScriptProvider } from "@paypal/react-paypal-js";
 
 export default function Home() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -14,25 +15,33 @@ export default function Home() {
     setTransactions((prev) => [transaction, ...prev]);
   };
 
-  return (
-    <div className="min-h-screen bg-background">
-      <main className="container mx-auto px-4 py-8 md:px-6 md:py-12">
-        <header className="mb-8 flex flex-col items-center text-center md:mb-12">
-          <Logo />
-          <p className="mt-2 max-w-md text-muted-foreground">
-            A simple, secure, and reliable way to process payments online.
-          </p>
-        </header>
+  const initialOptions = {
+    clientId: process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || "test",
+    currency: "USD",
+    intent: "capture",
+  };
 
-        <div className="mx-auto grid max-w-4xl gap-12">
-          <PaymentForm onPaymentSuccess={handleNewTransaction} />
-          <Separator />
-          <TransactionHistory transactions={transactions} />
-        </div>
-      </main>
-      <footer className="py-6 text-center text-sm text-muted-foreground">
-        © {new Date().getFullYear()} PayNow. All Rights Reserved.
-      </footer>
-    </div>
+  return (
+    <PayPalScriptProvider options={initialOptions}>
+      <div className="min-h-screen bg-background">
+        <main className="container mx-auto px-4 py-8 md:px-6 md:py-12">
+          <header className="mb-8 flex flex-col items-center text-center md:mb-12">
+            <Logo />
+            <p className="mt-2 max-w-md text-muted-foreground">
+              A simple, secure, and reliable way to process payments online.
+            </p>
+          </header>
+
+          <div className="mx-auto grid max-w-4xl gap-12">
+            <PaymentForm onPaymentSuccess={handleNewTransaction} />
+            <Separator />
+            <TransactionHistory transactions={transactions} />
+          </div>
+        </main>
+        <footer className="py-6 text-center text-sm text-muted-foreground">
+          © {new Date().getFullYear()} PayNow. All Rights Reserved.
+        </footer>
+      </div>
+    </PayPalScriptProvider>
   );
 }

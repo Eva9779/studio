@@ -1,4 +1,4 @@
-export type CardBrand = 'visa' | 'mastercard' | 'amex' | 'unknown';
+export type CardBrand = 'visa' | 'mastercard' | 'amex' | 'paypal' | 'unknown';
 
 export type Transaction = {
   id: string;

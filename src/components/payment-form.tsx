@@ -27,6 +27,7 @@ import { paymentSchema, type PaymentFormValues } from "@/lib/schema";
 import { processPayment } from "@/app/actions";
 import type { CardBrand, Transaction } from "@/lib/types";
 import { Icons, CardIcon } from "@/components/icons";
+import { PayPalPaymentButton } from "./paypal-payment-button";
 
 type PaymentFormProps = {
   onPaymentSuccess: (transaction: Transaction) => void;
@@ -49,6 +50,10 @@ export function PaymentForm({ onPaymentSuccess }: PaymentFormProps) {
   });
 
   const { isSubmitting } = form.formState;
+  const amount = form.watch("amount");
+  const email = form.watch("email");
+  const isAmountValid = (amount || 0) >= 0.5;
+
 
   const handleCardNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/\D/g, "");
@@ -249,21 +254,23 @@ export function PaymentForm({ onPaymentSuccess }: PaymentFormProps) {
             </span>
           </div>
         </div>
-        <Button
-          variant="outline"
-          className="w-full text-lg"
-          size="lg"
-          onClick={() =>
-            toast({
-              title: "PayPal Not Implemented",
-              description:
-                "This is for demonstration. No payment will be processed.",
-            })
-          }
-        >
-          <Icons.paypal className="mr-2 h-6 w-6" />
-          PayPal
-        </Button>
+        { isAmountValid ? (
+         <PayPalPaymentButton
+            amount={String(amount)}
+            email={email}
+            onPaymentSuccess={onPaymentSuccess}
+          />
+        ) : (
+          <Button
+            variant="outline"
+            className="w-full"
+            size="lg"
+            disabled
+          >
+            <Icons.paypal className="mr-2 h-6 w-6" />
+            Enter valid amount
+          </Button>
+        )}
       </CardContent>
     </Card>
   );

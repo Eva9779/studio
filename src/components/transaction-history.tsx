@@ -60,7 +60,7 @@ export function TransactionHistory({ transactions }: TransactionHistoryProps) {
                       <span>
                         <span className="capitalize hidden sm:inline">{transaction.cardBrand}</span>
                         <span className="sm:hidden capitalize">{transaction.cardBrand.substring(0,4)}</span>
-                        {' '} ending in {transaction.cardLast4}
+                        {transaction.cardLast4 ? ` ending in ${transaction.cardLast4}`: ''}
                       </span>
                     </div>
                   </TableCell>

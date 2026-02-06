@@ -239,6 +239,31 @@ export function PaymentForm({ onPaymentSuccess }: PaymentFormProps) {
             </Button>
           </form>
         </Form>
+        <div className="relative my-6">
+          <div className="absolute inset-0 flex items-center">
+            <span className="w-full border-t" />
+          </div>
+          <div className="relative flex justify-center text-xs uppercase">
+            <span className="bg-card px-2 text-muted-foreground">
+              Or pay with
+            </span>
+          </div>
+        </div>
+        <Button
+          variant="outline"
+          className="w-full text-lg"
+          size="lg"
+          onClick={() =>
+            toast({
+              title: "PayPal Not Implemented",
+              description:
+                "This is for demonstration. No payment will be processed.",
+            })
+          }
+        >
+          <Icons.paypal className="mr-2 h-6 w-6" />
+          PayPal
+        </Button>
       </CardContent>
     </Card>
   );

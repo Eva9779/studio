@@ -6,6 +6,6 @@ export type Transaction = {
   cardLast4: string;
   cardBrand: CardBrand;
   date: Date;
-  email: string;
+  email?: string;
   status: 'Success' | 'Failed';
 };

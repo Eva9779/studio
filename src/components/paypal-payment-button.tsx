@@ -18,13 +18,11 @@ import { verifyPayPalOrder } from "@/app/actions";
 
 type PayPalPaymentButtonProps = {
   amount: string;
-  email: string;
   onPaymentSuccess: (transaction: Transaction) => void;
 };
 
 export function PayPalPaymentButton({
   amount,
-  email,
   onPaymentSuccess,
 }: PayPalPaymentButtonProps) {
   const [{ isPending }] = usePayPalScriptReducer();
@@ -52,9 +50,6 @@ export function PayPalPaymentButton({
           },
         },
       ],
-      payer: {
-        email_address: email,
-      },
     });
   };
 
@@ -85,7 +80,7 @@ export function PayPalPaymentButton({
         cardLast4: "",
         cardBrand: "paypal",
         date: new Date(details.create_time),
-        email: details.payer.email_address || email,
+        email: details.payer.email_address,
         status: "Success",
       };
       onPaymentSuccess(newTransaction);
@@ -141,7 +136,7 @@ export function PayPalPaymentButton({
         onError={onError}
         onCancel={onCancel}
         disabled={isProcessing || isPending}
-        forceReRender={[amount, email]}
+        forceReRender={[amount]}
       />
     </div>
   );

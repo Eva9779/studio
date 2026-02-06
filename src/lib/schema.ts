@@ -21,7 +21,6 @@ const futureDateValidator = (expiryDate: string) => {
 
 export const paymentSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
-  email: z.string().email({ message: "Please enter a valid email address." }),
   amount: z.coerce.number().min(0.5, { message: "Amount must be at least $0.50." }).max(99999.99, { message: "Amount cannot exceed $99,999.99" }),
   cardNumber: z.string()
     .min(13, { message: "Card number is too short." })

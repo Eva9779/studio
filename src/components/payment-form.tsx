@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { DollarSign, Loader2, User, Mail, CreditCard, Calendar, Lock } from "lucide-react";
+import { DollarSign, Loader2, User, CreditCard, Calendar, Lock } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -41,8 +41,7 @@ export function PaymentForm({ onPaymentSuccess }: PaymentFormProps) {
     resolver: zodResolver(paymentSchema),
     defaultValues: {
       name: "",
-      email: "",
-      amount: "" as any,
+      amount: "",
       cardNumber: "",
       expiryDate: "",
       cvv: "",
@@ -51,8 +50,7 @@ export function PaymentForm({ onPaymentSuccess }: PaymentFormProps) {
 
   const { isSubmitting } = form.formState;
   const amount = form.watch("amount");
-  const email = form.watch("email");
-  const isAmountValid = (amount || 0) >= 0.5;
+  const isAmountValid = Number(amount) >= 0.5;
 
 
   const handleCardNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -89,13 +87,12 @@ export function PaymentForm({ onPaymentSuccess }: PaymentFormProps) {
           cardLast4: data.cardNumber.slice(-4),
           cardBrand: cardBrand,
           date: new Date(),
-          email: data.email,
           status: "Success",
         };
         onPaymentSuccess(newTransaction);
         toast({
           title: "Payment Successful",
-          description: `A confirmation has been sent to ${data.email}.`,
+          description: `Your payment was processed successfully.`,
           variant: "default",
           className: "bg-accent text-accent-foreground border-green-400"
         });
@@ -128,40 +125,22 @@ export function PaymentForm({ onPaymentSuccess }: PaymentFormProps) {
       <CardContent>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Full Name</FormLabel>
-                    <div className="relative">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <FormControl>
-                        <Input placeholder="John Doe" {...field} className="pl-9" />
-                      </FormControl>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email Address</FormLabel>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <FormControl>
-                        <Input placeholder="you@example.com" {...field} className="pl-9" />
-                      </FormControl>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Full Name</FormLabel>
+                  <div className="relative">
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <FormControl>
+                      <Input placeholder="John Doe" {...field} className="pl-9" />
+                    </FormControl>
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <FormField
               control={form.control}
@@ -257,7 +236,6 @@ export function PaymentForm({ onPaymentSuccess }: PaymentFormProps) {
         { isAmountValid ? (
          <PayPalPaymentButton
             amount={String(amount)}
-            email={email}
             onPaymentSuccess={onPaymentSuccess}
           />
         ) : (

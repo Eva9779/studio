@@ -227,22 +227,11 @@ export function PaymentForm({ onPaymentSuccess }: PaymentFormProps) {
             </span>
           </div>
         </div>
-        { isAmountValid ? (
-         <PayPalPaymentButton
-            amount={String(amount)}
-            onPaymentSuccess={onPaymentSuccess}
-          />
-        ) : (
-          <Button
-            variant="outline"
-            className="w-full"
-            size="lg"
-            disabled
-          >
-            <Icons.paypal className="mr-2 h-6 w-6" />
-            Enter valid amount
-          </Button>
-        )}
+        <PayPalPaymentButton
+          amount={String(amount)}
+          onPaymentSuccess={onPaymentSuccess}
+          disabled={!isAmountValid}
+        />
       </CardContent>
     </Card>
   );

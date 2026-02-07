@@ -19,11 +19,13 @@ import { verifyPayPalOrder } from "@/app/actions";
 type PayPalPaymentButtonProps = {
   amount: string;
   onPaymentSuccess: (transaction: Transaction) => void;
+  disabled?: boolean;
 };
 
 export function PayPalPaymentButton({
   amount,
   onPaymentSuccess,
+  disabled,
 }: PayPalPaymentButtonProps) {
   const [{ isPending }] = usePayPalScriptReducer();
   const [isProcessing, setIsProcessing] = useState(false);
@@ -135,8 +137,8 @@ export function PayPalPaymentButton({
         onApprove={onApprove}
         onError={onError}
         onCancel={onCancel}
-        disabled={isProcessing || isPending}
-        forceReRender={[amount]}
+        disabled={disabled || isProcessing || isPending}
+        forceReRender={[amount, disabled]}
       />
     </div>
   );

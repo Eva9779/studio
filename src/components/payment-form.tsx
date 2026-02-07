@@ -26,8 +26,7 @@ import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { paymentSchema, type PaymentFormValues } from "@/lib/schema";
 // import { createPaymentIntent } from "@/app/actions"; // Removed for static export
-import type { CardBrand, Transaction } from "@/lib/types";
-import { Icons } from "@/components/icons";
+import type { Transaction } from "@/lib/types";
 import { PayPalPaymentButton } from "./paypal-payment-button";
 
 type PaymentFormProps = {

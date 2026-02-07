@@ -81,7 +81,6 @@ export function PayPalPaymentButton({
         cardLast4: "",
         cardBrand: "paypal",
         date: new Date(details.create_time),
-        email: details.payer.email_address,
         status: "Success", // Note: This status is client-side only and not verified
       };
       onPaymentSuccess(newTransaction);

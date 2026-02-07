@@ -126,7 +126,7 @@ export function PayPalPaymentButton({
     <div className="relative">
       {(isPending || isProcessing) && (
         <div className="absolute inset-0 z-10 flex items-center justify-center rounded-md bg-background/80">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
         </div>
       )}
       <PayPalButtons

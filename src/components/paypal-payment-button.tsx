@@ -130,7 +130,7 @@ export function PayPalPaymentButton({
         </div>
       )}
       <PayPalButtons
-        style={{ layout: "vertical", color: "blue", shape: "rect", label: "paypal" }}
+        style={{ layout: "vertical", color: "blue", shape: "rect", label: "paypal", height: 44 }}
         createOrder={createOrder}
         onApprove={onApprove}
         onError={onError}

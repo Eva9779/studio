@@ -7,6 +7,14 @@ import { TransactionHistory } from "@/components/transaction-history";
 import { Logo } from "@/components/logo";
 import { Separator } from "@/components/ui/separator";
 import { PayPalScriptProvider } from "@paypal/react-paypal-js";
+import { loadStripe } from "@stripe/stripe-js";
+import { Elements } from "@stripe/react-stripe-js";
+
+// Make sure to call `loadStripe` outside of a component’s render to avoid
+// recreating the `Stripe` object on every render.
+const stripePromise = loadStripe(
+  process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!
+);
 
 export default function Home() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -15,14 +23,14 @@ export default function Home() {
     setTransactions((prev) => [transaction, ...prev]);
   };
 
-  const initialOptions = {
+  const paypalOptions = {
     clientId: process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || "test",
     currency: "USD",
     intent: "capture",
   };
 
   return (
-    <PayPalScriptProvider options={initialOptions}>
+    <PayPalScriptProvider options={paypalOptions}>
       <div className="min-h-screen bg-background">
         <main className="container mx-auto px-4 py-8 md:px-6 md:py-12">
           <header className="mb-8 flex flex-col items-center text-center md:mb-12">
@@ -33,7 +41,9 @@ export default function Home() {
           </header>
 
           <div className="mx-auto grid max-w-4xl gap-12">
-            <PaymentForm onPaymentSuccess={handleNewTransaction} />
+            <Elements stripe={stripePromise}>
+              <PaymentForm onPaymentSuccess={handleNewTransaction} />
+            </Elements>
             <Separator />
             <TransactionHistory transactions={transactions} />
           </div>

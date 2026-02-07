@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { DollarSign, Loader2, User, CreditCard, Calendar, Lock } from "lucide-react";
+import { DollarSign, Loader2, User } from "lucide-react";
+import { CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -24,71 +25,113 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { paymentSchema, type PaymentFormValues } from "@/lib/schema";
-import { processPayment } from "@/app/actions";
+import { createPaymentIntent } from "@/app/actions";
 import type { CardBrand, Transaction } from "@/lib/types";
-import { Icons, CardIcon } from "@/components/icons";
+import { Icons } from "@/components/icons";
 import { PayPalPaymentButton } from "./paypal-payment-button";
 
 type PaymentFormProps = {
   onPaymentSuccess: (transaction: Transaction) => void;
 };
 
+const cardElementOptions = {
+  style: {
+    base: {
+      color: "hsl(var(--foreground))",
+      fontFamily: "Inter, sans-serif",
+      fontSmoothing: "antialiased",
+      fontSize: "16px",
+      "::placeholder": {
+        color: "hsl(var(--muted-foreground))",
+      },
+    },
+    invalid: {
+      fontFamily: "Inter, sans-serif",
+      color: "hsl(var(--destructive))",
+      iconColor: "hsl(var(--destructive))",
+    },
+  },
+};
+
 export function PaymentForm({ onPaymentSuccess }: PaymentFormProps) {
-  const [cardBrand, setCardBrand] = useState<CardBrand>("unknown");
   const { toast } = useToast();
+  const stripe = useStripe();
+  const elements = useElements();
+  const [isProcessing, setIsProcessing] = useState(false);
+
 
   const form = useForm<PaymentFormValues>({
     resolver: zodResolver(paymentSchema),
     defaultValues: {
       name: "",
       amount: "",
-      cardNumber: "",
-      expiryDate: "",
-      cvv: "",
     },
   });
 
-  const { isSubmitting } = form.formState;
   const amount = form.watch("amount");
   const isAmountValid = Number(amount) >= 0.5;
 
-
-  const handleCardNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/\D/g, "");
-    let formattedValue = value.replace(/(.{4})/g, "$1 ").trim();
-    if (formattedValue.length > 19) {
-      formattedValue = formattedValue.substring(0, 19);
-    }
-    form.setValue("cardNumber", formattedValue, { shouldValidate: true });
-
-    if (/^4/.test(value)) setCardBrand("visa");
-    else if (/^5[1-5]/.test(value)) setCardBrand("mastercard");
-    else if (/^3[47]/.test(value)) setCardBrand("amex");
-    else setCardBrand("unknown");
-  };
-  
-  const handleExpiryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let value = e.target.value.replace(/\D/g, "");
-    if (value.length > 2) {
-      value = `${value.slice(0, 2)}/${value.slice(2, 4)}`;
-    } else if (value.length > 4) {
-      value = value.slice(0, 5);
-    }
-    form.setValue("expiryDate", value, { shouldValidate: true });
-  };
-
   const onSubmit = async (data: PaymentFormValues) => {
+    if (!stripe || !elements) {
+      // Stripe.js has not yet loaded.
+      // Make sure to disable form submission until Stripe.js has loaded.
+      toast({
+        title: "Stripe not loaded",
+        description: "Please wait a moment and try again.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsProcessing(true);
+
+    const cardElement = elements.getElement(CardElement);
+    if (!cardElement) {
+        toast({
+            title: "Card details not found",
+            description: "Please ensure your card details are correct.",
+            variant: "destructive",
+        });
+        setIsProcessing(false);
+        return;
+    }
+
     try {
-      const result = await processPayment(data);
-      if (result.success) {
+      // 1. Create a PaymentIntent on the server
+      const piResponse = await createPaymentIntent(data);
+
+      if (!piResponse.success || !piResponse.clientSecret) {
+        throw new Error(piResponse.message || "Failed to create payment intent.");
+      }
+
+      // 2. Confirm the payment on the client
+      const paymentResult = await stripe.confirmCardPayment(piResponse.clientSecret, {
+        payment_method: {
+          card: cardElement,
+          billing_details: {
+            name: data.name,
+          },
+        },
+      });
+
+      if (paymentResult.error) {
+        throw new Error(paymentResult.error.message || "Payment failed.");
+      }
+
+      if (paymentResult.paymentIntent.status === 'succeeded') {
+        const paymentIntent = paymentResult.paymentIntent;
+        const charge = paymentIntent.charges.data[0];
+        const cardDetails = charge.payment_method_details?.card;
+
         const newTransaction: Transaction = {
-          id: result.transactionId!,
-          amount: data.amount,
-          cardLast4: data.cardNumber.slice(-4),
-          cardBrand: cardBrand,
-          date: new Date(),
+          id: paymentIntent.id,
+          amount: paymentIntent.amount / 100,
+          cardLast4: cardDetails?.last4 || "",
+          cardBrand: (cardDetails?.brand as CardBrand) || 'unknown',
+          date: new Date(paymentIntent.created * 1000),
           status: "Success",
         };
+
         onPaymentSuccess(newTransaction);
         toast({
           title: "Payment Successful",
@@ -97,22 +140,21 @@ export function PaymentForm({ onPaymentSuccess }: PaymentFormProps) {
           className: "bg-accent text-accent-foreground border-green-400"
         });
         form.reset();
-        setCardBrand('unknown');
-      } else {
-        toast({
-          title: "Payment Failed",
-          description: result.message,
-          variant: "destructive",
-        });
+        cardElement.clear();
       }
+
     } catch (error) {
       toast({
         title: "An Error Occurred",
-        description: "Something went wrong. Please try again.",
+        description: error instanceof Error ? error.message : "Something went wrong. Please try again.",
         variant: "destructive",
       });
+    } finally {
+        setIsProcessing(false);
     }
   };
+
+  const isSubmitting = isProcessing || form.formState.isSubmitting;
 
   return (
     <Card className="w-full">
@@ -159,62 +201,14 @@ export function PaymentForm({ onPaymentSuccess }: PaymentFormProps) {
               )}
             />
             
-            <FormField
-              control={form.control}
-              name="cardNumber"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Card Number</FormLabel>
-                  <div className="relative">
-                    <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <FormControl>
-                      <Input {...field} onChange={handleCardNumberChange} placeholder="0000 0000 0000 0000" className="pl-9" />
-                    </FormControl>
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                       <CardIcon brand={cardBrand} />
-                    </div>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <FormItem>
+              <FormLabel>Card Details</FormLabel>
+              <div className="rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+                 <CardElement options={cardElementOptions} />
+              </div>
+            </FormItem>
 
-            <div className="grid grid-cols-2 gap-6">
-              <FormField
-                control={form.control}
-                name="expiryDate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Expiry Date</FormLabel>
-                     <div className="relative">
-                       <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <FormControl>
-                          <Input {...field} onChange={handleExpiryChange} placeholder="MM / YY" className="pl-9" />
-                        </FormControl>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="cvv"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>CVV</FormLabel>
-                     <div className="relative">
-                      <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <FormControl>
-                        <Input type="password" placeholder="123" {...field} className="pl-9" />
-                      </FormControl>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <Button type="submit" className="w-full text-lg" size="lg" disabled={isSubmitting}>
+            <Button type="submit" className="w-full text-lg" size="lg" disabled={isSubmitting || !stripe || !elements}>
               {isSubmitting ? (
                 <Loader2 className="mr-2 h-6 w-6 animate-spin" />
               ) : (

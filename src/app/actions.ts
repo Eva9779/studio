@@ -1,29 +1,32 @@
 "use server";
 
+import Stripe from "stripe";
 import type { PaymentFormValues } from "@/lib/schema";
 
-export async function processPayment(data: PaymentFormValues) {
-  console.log("Processing payment for:", data.name, "Amount:", data.amount);
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+  apiVersion: "2024-04-10",
+});
 
-  // Simulate network delay and payment gateway processing
-  await new Promise(resolve => setTimeout(resolve, 2000));
+export async function createPaymentIntent(data: PaymentFormValues) {
+  try {
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: Math.round(data.amount * 100), // amount in cents
+      currency: "usd",
+      automatic_payment_methods: {
+        enabled: true,
+      },
+    });
 
-  // In a real app, you'd interact with a payment provider like Stripe here.
-  // We'll simulate a successful transaction.
-  
-  const success = true;
-
-  if (success) {
     return {
       success: true,
-      transactionId: `txn_${Date.now()}`,
-      message: "Payment successful!",
+      clientSecret: paymentIntent.client_secret,
     };
-  } else {
-    // This block is for demonstrating failure cases.
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "An unknown error occurred";
+    console.error("Error creating payment intent:", error);
     return {
       success: false,
-      message: "Payment failed. Please check your card details.",
+      message,
     };
   }
 }
@@ -42,8 +45,9 @@ export async function verifyPayPalOrder(orderId: string) {
   // To implement this, you would:
   // 1. Get an access token from PayPal using your Client ID and Secret Key.
   //    (See PayPal's documentation for the /v1/oauth2/token endpoint)
-  //    const clientId = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID;
-  //    const secretKey = process.env.PAYPAL_SECRET_KEY;
+     const clientId = process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID;
+     const secretKey = process.env.PAYPAL_SECRET_KEY;
+     console.log('Using PayPal credentials:', { clientId: !!clientId, secretKey: !!secretKey });
 
   // 2. Use the access token to call PayPal's Orders API to "capture" the payment for the order.
   //    (See PayPal's documentation for the /v2/checkout/orders/{id}/capture endpoint)

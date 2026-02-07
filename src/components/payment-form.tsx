@@ -142,7 +142,7 @@ export function PaymentForm({ onPaymentSuccess }: PaymentFormProps) {
       toast({
         title: "Payment Successful!",
         description: `Charged $${(paymentIntent.amount / 100).toFixed(2)}`,
-        className: "bg-accent text-accent-foreground border-green-400",
+        variant: "success",
       });
       form.reset({ name: data.name, amount: "" });
     }

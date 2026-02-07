@@ -87,7 +87,7 @@ export function PayPalPaymentButton({
       toast({
         title: "PayPal Payment Successful",
         description: `Transaction ID: ${details.id}.`,
-        className: "bg-accent text-accent-foreground border-green-400",
+        variant: "success",
       });
 
     } catch (error) {

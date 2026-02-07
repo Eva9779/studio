@@ -14,7 +14,7 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { Transaction } from "@/lib/types";
-// import { verifyPayPalOrder } from "@/app/actions"; // Removed for static export
+import { verifyPayPalOrder } from "@/app/actions";
 
 type PayPalPaymentButtonProps = {
   amount: string;
@@ -57,38 +57,36 @@ export function PayPalPaymentButton({
 
   const onApprove = async (data: OnApproveData, actions: OnApproveActions) => {
     if (!actions.order) {
+      toast({
+        title: "PayPal Error",
+        description: "Order could not be processed. Please try again.",
+        variant: "destructive",
+      });
       setIsProcessing(false);
-      return Promise.reject("Order actions not available");
+      return;
     }
 
     try {
-      // The order is captured on the client side by PayPal's script
       const details = await actions.order.capture();
-      
-      // IMPORTANT: Server-side verification step is disabled for static export
-      toast({
-        title: "Verification Skipped",
-        description: "Server-side verification is disabled in this static build.",
-        variant: "destructive"
-      });
+      const verification = await verifyPayPalOrder(details.id, amount);
 
-      // We can create a "provisional" transaction for the UI, but it's not verified.
-      // In a real static site, you'd likely send this data to a serverless function
-      // or a different backend service for processing.
+      if (!verification.success) {
+        throw new Error(verification.message || "PayPal order verification failed.");
+      }
+
       const newTransaction: Transaction = {
         id: details.id,
         amount: parseFloat(details.purchase_units[0].amount.value),
         cardLast4: "",
         cardBrand: "paypal",
         date: new Date(details.create_time),
-        status: "Success", // Note: This status is client-side only and not verified
+        status: "Success",
       };
       onPaymentSuccess(newTransaction);
       
       toast({
-        title: "PayPal Payment Captured (Client-Side)",
-        description: `Transaction ID: ${details.id}. This payment is not yet verified.`,
-        variant: "default",
+        title: "PayPal Payment Successful",
+        description: `Transaction ID: ${details.id}.`,
         className: "bg-accent text-accent-foreground border-green-400",
       });
 

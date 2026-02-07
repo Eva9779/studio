@@ -14,7 +14,7 @@ import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import type { Transaction } from "@/lib/types";
-import { verifyPayPalOrder } from "@/app/actions";
+// import { verifyPayPalOrder } from "@/app/actions"; // Removed for static export
 
 type PayPalPaymentButtonProps = {
   amount: string;
@@ -65,17 +65,16 @@ export function PayPalPaymentButton({
       // The order is captured on the client side by PayPal's script
       const details = await actions.order.capture();
       
-      // IMPORTANT: Server-side verification step
-      // This is crucial for a production environment to prevent fraud.
-      const verification = await verifyPayPalOrder(details.id);
+      // IMPORTANT: Server-side verification step is disabled for static export
+      toast({
+        title: "Verification Skipped",
+        description: "Server-side verification is disabled in this static build.",
+        variant: "destructive"
+      });
 
-      if (!verification.success) {
-        throw new Error(verification.message || "PayPal order verification failed.");
-      }
-
-      // If verification is successful, proceed with UI updates
-      console.log("Payment successful and verified:", details);
-
+      // We can create a "provisional" transaction for the UI, but it's not verified.
+      // In a real static site, you'd likely send this data to a serverless function
+      // or a different backend service for processing.
       const newTransaction: Transaction = {
         id: details.id,
         amount: parseFloat(details.purchase_units[0].amount.value),
@@ -83,18 +82,19 @@ export function PayPalPaymentButton({
         cardBrand: "paypal",
         date: new Date(details.create_time),
         email: details.payer.email_address,
-        status: "Success",
+        status: "Success", // Note: This status is client-side only and not verified
       };
       onPaymentSuccess(newTransaction);
-
+      
       toast({
-        title: "PayPal Payment Successful",
-        description: `Transaction ID: ${details.id}`,
+        title: "PayPal Payment Captured (Client-Side)",
+        description: `Transaction ID: ${details.id}. This payment is not yet verified.`,
         variant: "default",
         className: "bg-accent text-accent-foreground border-green-400",
       });
+
     } catch (error) {
-      console.error("PayPal capture or verification error:", error);
+      console.error("PayPal capture error:", error);
       const errorMessage = error instanceof Error ? error.message : "Something went wrong.";
       toast({
         title: "PayPal Payment Failed",
@@ -124,15 +124,17 @@ export function PayPalPaymentButton({
     });
   };
 
+  const isAnySpinnerActive = isPending || isProcessing;
+
   return (
     <div className="relative">
-      {(isPending || isProcessing) && (
+      {isAnySpinnerActive && (
         <div className="absolute inset-0 z-10 flex items-center justify-center rounded-md bg-background/80">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <Loader2 className="mr-2 h-6 w-6 animate-spin text-primary" />
         </div>
       )}
       <PayPalButtons
-        style={{ layout: "vertical", color: "blue", shape: "rect", label: "paypal", height: 44 }}
+        style={{ layout: "vertical", color: "blue", shape: "rect", label: "paypal", height: 48 }}
         createOrder={createOrder}
         onApprove={onApprove}
         onError={onError}

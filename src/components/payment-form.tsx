@@ -25,7 +25,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { paymentSchema, type PaymentFormValues } from "@/lib/schema";
-import { createPaymentIntent } from "@/app/actions";
+// import { createPaymentIntent } from "@/app/actions"; // Removed for static export
 import type { CardBrand, Transaction } from "@/lib/types";
 import { Icons } from "@/components/icons";
 import { PayPalPaymentButton } from "./paypal-payment-button";
@@ -72,86 +72,13 @@ export function PaymentForm({ onPaymentSuccess }: PaymentFormProps) {
   const isAmountValid = Number(amount) >= 0.5;
 
   const onSubmit = async (data: PaymentFormValues) => {
-    if (!stripe || !elements) {
-      // Stripe.js has not yet loaded.
-      // Make sure to disable form submission until Stripe.js has loaded.
-      toast({
-        title: "Stripe not loaded",
-        description: "Please wait a moment and try again.",
-        variant: "destructive",
-      });
-      return;
-    }
-
     setIsProcessing(true);
-
-    const cardElement = elements.getElement(CardElement);
-    if (!cardElement) {
-        toast({
-            title: "Card details not found",
-            description: "Please ensure your card details are correct.",
-            variant: "destructive",
-        });
-        setIsProcessing(false);
-        return;
-    }
-
-    try {
-      // 1. Create a PaymentIntent on the server
-      const piResponse = await createPaymentIntent(data);
-
-      if (!piResponse.success || !piResponse.clientSecret) {
-        throw new Error(piResponse.message || "Failed to create payment intent.");
-      }
-
-      // 2. Confirm the payment on the client
-      const paymentResult = await stripe.confirmCardPayment(piResponse.clientSecret, {
-        payment_method: {
-          card: cardElement,
-          billing_details: {
-            name: data.name,
-          },
-        },
-      });
-
-      if (paymentResult.error) {
-        throw new Error(paymentResult.error.message || "Payment failed.");
-      }
-
-      if (paymentResult.paymentIntent.status === 'succeeded') {
-        const paymentIntent = paymentResult.paymentIntent;
-        const charge = paymentIntent.charges.data[0];
-        const cardDetails = charge.payment_method_details?.card;
-
-        const newTransaction: Transaction = {
-          id: paymentIntent.id,
-          amount: paymentIntent.amount / 100,
-          cardLast4: cardDetails?.last4 || "",
-          cardBrand: (cardDetails?.brand as CardBrand) || 'unknown',
-          date: new Date(paymentIntent.created * 1000),
-          status: "Success",
-        };
-
-        onPaymentSuccess(newTransaction);
-        toast({
-          title: "Payment Successful",
-          description: `Your payment was processed successfully.`,
-          variant: "default",
-          className: "bg-accent text-accent-foreground border-green-400"
-        });
-        form.reset();
-        cardElement.clear();
-      }
-
-    } catch (error) {
-      toast({
-        title: "An Error Occurred",
-        description: error instanceof Error ? error.message : "Something went wrong. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-        setIsProcessing(false);
-    }
+    toast({
+      title: "Payments Disabled",
+      description: "This is a static build. Live payment processing is not available.",
+      variant: "destructive",
+    });
+    setIsProcessing(false);
   };
 
   const isSubmitting = isProcessing || form.formState.isSubmitting;
